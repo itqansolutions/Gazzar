@@ -89,6 +89,7 @@ export default function ChampionshipsSection({
                         fill
                         sizes="(max-width: 768px) 100vw, 50vw"
                         className="object-cover object-center"
+                        unoptimized={champ.imageUrls![0].startsWith("/api/")}
                       />
                     ) : (
                       <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-amber-950/30 via-[#141724] to-[#0d0e14]">
@@ -97,6 +98,18 @@ export default function ChampionshipsSection({
                     )}
 
                     <div className="absolute inset-0 bg-gradient-to-t from-[#12141e] via-[#12141e]/60 to-transparent" />
+
+                    {champ.imageUrls && champ.imageUrls.length > 1 && (
+                      <div className="absolute bottom-3 right-3 flex gap-1.5">
+                        {champ.imageUrls.slice(1, 5).map((u, i) => (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <a key={u + i} href={u} target="_blank" rel="noopener noreferrer">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src={u} alt="" className="w-12 h-12 rounded-lg object-cover border border-white/30" />
+                          </a>
+                        ))}
+                      </div>
+                    )}
 
                     <div className="absolute top-4 left-4 flex items-center gap-2">
                       {champ.year && (

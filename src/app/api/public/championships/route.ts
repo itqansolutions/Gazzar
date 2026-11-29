@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { withServedImages } from "@/lib/championship-images";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +16,7 @@ export async function GET() {
     });
 
     return NextResponse.json(
-      { success: true, data: championships },
+      { success: true, data: championships.map(withServedImages) },
       {
         headers: {
           "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600"

@@ -11,7 +11,8 @@ import {
   XCircle,
   Star,
   ArrowLeft,
-  X
+  X,
+  ImagePlus
 } from "lucide-react";
 
 interface ChampionshipItem {
@@ -26,7 +27,24 @@ interface ChampionshipItem {
   displayOrder: number;
 }
 
+// Resize in the browser so phone photos stay small (max 1600px, JPEG).
+async function shrinkImage(file: File): Promise<Blob> {
+  const bmp = await createImageBitmap(file);
+  const scale = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bmp.width * scale);
+  canvas.height = Math.round(bmp.height * scale);
+  canvas.getContext("2d")!.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+  return await new Promise<Blob>((resolve, reject) =>
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("resize failed"))), "image/jpeg", 0.85)
+  );
+}
+
 export default function AdminChampionshipsPage() {
+  const [images, setImages] = useState<string[]>([]);
+  const [pendingFiles, setPendingFiles] = useState<File[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [imgError, setImgError] = useState("");
   const [championships, setChampionships] = useState<ChampionshipItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -37,11 +55,61 @@ export default function AdminChampionshipsPage() {
     description: "",
     year: new Date().getFullYear(),
     results: "",
-    imageUrl: "/coach_dark_hero.jpg",
     isPublished: true,
     isFeatured: false,
     displayOrder: 1
   });
+
+  const uploadFile = async (id: string, file: File): Promise<string[] | null> => {
+    const blob = await shrinkImage(file);
+    const fd = new FormData();
+    fd.append("file", blob, "image.jpg");
+    const res = await fetch(`/api/admin-public/championships/${id}/images`, { method: "POST", body: fd });
+    const json = await res.json();
+    if (!json.success) throw new Error(json.error || "Upload failed");
+    return json.data.imageUrls as string[];
+  };
+
+  const handlePickFiles = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    e.target.value = "";
+    if (!files.length) return;
+    setImgError("");
+    if (!editingChamp) {
+      setPendingFiles((p) => [...p, ...files]);
+      return;
+    }
+    setBusy(true);
+    try {
+      let urls = images;
+      for (const f of files) urls = (await uploadFile(editingChamp.id, f)) || urls;
+      setImages(urls);
+      loadChampionships();
+    } catch (err: any) {
+      setImgError(err.message || "Upload failed");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const removeSavedImage = async (index: number) => {
+    if (!editingChamp || !confirm("Remove this image?")) return;
+    setBusy(true);
+    setImgError("");
+    try {
+      const res = await fetch(`/api/admin-public/championships/${editingChamp.id}/images?index=${index}`, {
+        method: "DELETE"
+      });
+      const json = await res.json();
+      if (!json.success) throw new Error(json.error || "Remove failed");
+      setImages(json.data.imageUrls);
+      loadChampionships();
+    } catch (err: any) {
+      setImgError(err.message || "Remove failed");
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const loadChampionships = () => {
     setLoading(true);
@@ -62,12 +130,14 @@ export default function AdminChampionshipsPage() {
 
   const openAddModal = () => {
     setEditingChamp(null);
+    setImages([]);
+    setPendingFiles([]);
+    setImgError("");
     setFormData({
       title: "",
       description: "",
       year: new Date().getFullYear(),
       results: "1st Place Team Division",
-      imageUrl: "/coach_dark_hero.jpg",
       isPublished: true,
       isFeatured: false,
       displayOrder: championships.length + 1
@@ -77,12 +147,14 @@ export default function AdminChampionshipsPage() {
 
   const openEditModal = (ch: ChampionshipItem) => {
     setEditingChamp(ch);
+    setImages(ch.imageUrls || []);
+    setPendingFiles([]);
+    setImgError("");
     setFormData({
       title: ch.title,
       description: ch.description || "",
       year: ch.year || new Date().getFullYear(),
       results: ch.results || "",
-      imageUrl: ch.imageUrls?.[0] || "/coach_dark_hero.jpg",
       isPublished: ch.isPublished,
       isFeatured: ch.isFeatured,
       displayOrder: ch.displayOrder
@@ -97,13 +169,13 @@ export default function AdminChampionshipsPage() {
       description: formData.description || null,
       year: Number(formData.year),
       results: formData.results || null,
-      imageUrls: formData.imageUrl ? [formData.imageUrl] : [],
       isPublished: formData.isPublished,
       isFeatured: formData.isFeatured,
       displayOrder: Number(formData.displayOrder)
     };
 
     try {
+      setBusy(true);
       if (editingChamp) {
         await fetch(`/api/admin-public/championships/${editingChamp.id}`, {
           method: "PUT",
@@ -111,16 +183,22 @@ export default function AdminChampionshipsPage() {
           body: JSON.stringify(payload)
         });
       } else {
-        await fetch("/api/admin-public/championships", {
+        const res = await fetch("/api/admin-public/championships", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload)
         });
+        const json = await res.json();
+        if (json.success) {
+          for (const f of pendingFiles) await uploadFile(json.data.id, f);
+        }
       }
       setIsModalOpen(false);
       loadChampionships();
     } catch (err) {
       console.error("Save error:", err);
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -189,7 +267,18 @@ export default function AdminChampionshipsPage() {
                 {championships.map((ch) => (
                   <tr key={ch.id} className="hover:bg-raised/40 transition-colors">
                     <td className="px-5 py-4 font-black text-amber-500">{ch.year || "—"}</td>
-                    <td className="px-5 py-4 font-bold text-fg max-w-xs">{ch.title}</td>
+                    <td className="px-5 py-4 font-bold text-fg max-w-xs">
+                      <div className="flex items-center gap-3">
+                        {ch.imageUrls?.[0] ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={ch.imageUrls[0]} alt="" className="w-10 h-10 rounded-control object-cover flex-shrink-0" />
+                        ) : null}
+                        <span>{ch.title}</span>
+                        {ch.imageUrls?.length > 1 && (
+                          <span className="text-[10px] text-muted">+{ch.imageUrls.length - 1}</span>
+                        )}
+                      </div>
+                    </td>
                     <td className="px-5 py-4 font-medium text-slate-300">
                       {ch.results || "—"}
                     </td>
@@ -322,16 +411,51 @@ export default function AdminChampionshipsPage() {
               </div>
 
               <div>
-                <label className="text-[11px] font-bold text-muted block mb-1">
-                  Image Path / URL
-                </label>
-                <input
-                  type="text"
-                  value={formData.imageUrl}
-                  onChange={(e) => setFormData({ ...formData, imageUrl: e.target.value })}
-                  className="w-full px-3 py-2 rounded-control bg-raised border border-line text-fg text-xs focus:outline-none focus:border-brand"
-                  placeholder="/coach_dark_hero.jpg"
-                />
+                <label className="text-[11px] font-bold text-muted block mb-2">Images</label>
+                <div className="grid grid-cols-3 gap-2">
+                  {images.map((u, i) => (
+                    <div key={u + i} className="relative aspect-square rounded-control overflow-hidden bg-raised border border-line">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={u} alt="" className="w-full h-full object-cover" />
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => removeSavedImage(i)}
+                        className="absolute top-1 right-1 p-1 rounded-full bg-black/70 text-white hover:bg-red-600"
+                        title="Remove image"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                  {pendingFiles.map((f, i) => (
+                    <div key={f.name + i} className="relative aspect-square rounded-control overflow-hidden bg-raised border border-dashed border-line">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={URL.createObjectURL(f)} alt="" className="w-full h-full object-cover opacity-80" />
+                      <button
+                        type="button"
+                        onClick={() => setPendingFiles((p) => p.filter((_, k) => k !== i))}
+                        className="absolute top-1 right-1 p-1 rounded-full bg-black/70 text-white hover:bg-red-600"
+                        title="Remove image"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                  <label className="aspect-square rounded-control border border-dashed border-line flex flex-col items-center justify-center gap-1 text-muted hover:text-fg hover:border-brand cursor-pointer text-[11px] font-bold">
+                    <ImagePlus className="w-5 h-5" />
+                    <span>{busy ? "Uploading..." : "Add images"}</span>
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      multiple
+                      className="hidden"
+                      disabled={busy}
+                      onChange={handlePickFiles}
+                    />
+                  </label>
+                </div>
+                {imgError && <p className="text-[11px] text-red-500 mt-2">{imgError}</p>}
               </div>
 
               <div className="flex items-center gap-6 pt-2">

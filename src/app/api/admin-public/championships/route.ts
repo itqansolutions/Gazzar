@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { UserRole } from "@prisma/client";
 import prisma from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth/route-guard";
+import { withServedImages } from "@/lib/championship-images";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +15,7 @@ export async function GET(req: NextRequest) {
       orderBy: [{ displayOrder: "asc" }, { year: "desc" }]
     });
 
-    return NextResponse.json({ success: true, data: championships });
+    return NextResponse.json({ success: true, data: championships.map(withServedImages) });
   } catch (error: any) {
     console.error("[GET /api/admin-public/championships] Error:", error);
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });
@@ -50,7 +51,7 @@ export async function POST(req: NextRequest) {
         description,
         year: year ? Number(year) : null,
         date: date ? new Date(date) : null,
-        imageUrls: Array.isArray(imageUrls) ? imageUrls : [],
+        imageUrls: Array.isArray(imageUrls) ? imageUrls.filter((u: any) => typeof u === "string" && !u.startsWith("/api/public/championships/")) : [],
         videoUrl: videoUrl || null,
         results: results || null,
         isPublished: Boolean(isPublished),
@@ -59,7 +60,7 @@ export async function POST(req: NextRequest) {
       }
     });
 
-    return NextResponse.json({ success: true, data: created }, { status: 201 });
+    return NextResponse.json({ success: true, data: withServedImages(created) }, { status: 201 });
   } catch (error: any) {
     console.error("[POST /api/admin-public/championships] Error:", error);
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });

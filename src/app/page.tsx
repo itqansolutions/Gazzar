@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { withServedImages } from "@/lib/championship-images";
 import { redirect } from "next/navigation";
 import { SESSION_COOKIE_NAME } from "@/lib/auth/cookies";
 import { authService } from "@/lib/auth/auth-service";
@@ -159,7 +160,7 @@ export default async function HomePage() {
     }));
     packages = dbPackages;
     championships = dbChampionships.map((ch) => ({
-      ...ch,
+      ...withServedImages(ch),
       date: ch.date ? ch.date.toISOString() : null
     }));
     offers = dbOffers.map((o) => ({
