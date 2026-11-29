@@ -30,14 +30,71 @@ interface CoachItem {
     displayOrder: number;
     publicTitle?: string | null;
     publicBio?: string | null;
+    photoUpdatedAt?: string | null;
   } | null;
 }
+
+async function shrinkImage(file: File): Promise<Blob> {
+  const bmp = await createImageBitmap(file);
+  const scale = Math.min(1, 1200 / Math.max(bmp.width, bmp.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bmp.width * scale);
+  canvas.height = Math.round(bmp.height * scale);
+  canvas.getContext("2d")!.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+  return await new Promise<Blob>((resolve, reject) =>
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("resize failed"))), "image/jpeg", 0.85)
+  );
+}
+
+const photoSrc = (c: CoachItem) =>
+  c.publicProfile?.photoUpdatedAt
+    ? `/api/public/coaches/${c.id}/photo?v=${new Date(c.publicProfile.photoUpdatedAt).getTime()}`
+    : c.user.avatar || "/coach_abdullah_portrait.png";
 
 export default function AdminCoachesPage() {
   const [coaches, setCoaches] = useState<CoachItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingCoach, setEditingCoach] = useState<CoachItem | null>(null);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [photoError, setPhotoError] = useState("");
+
+  const uploadPhoto = async (file: File) => {
+    if (!editingCoach) return;
+    setPhotoBusy(true);
+    setPhotoError("");
+    try {
+      const blob = await shrinkImage(file);
+      const fd = new FormData();
+      fd.append("file", blob, "photo.jpg");
+      const r = await fetch(`/api/admin-public/coaches/${editingCoach.id}/photo`, { method: "POST", body: fd });
+      const j = await r.json();
+      if (!j.success) throw new Error(j.error || "Upload failed");
+      setEditingCoach({ ...editingCoach, publicProfile: { ...(editingCoach.publicProfile || { id: "", isPublic: false, displayOrder: 1 }), photoUpdatedAt: j.data.photoUpdatedAt } });
+      loadCoaches();
+    } catch (e: any) {
+      setPhotoError(e.message || "Upload failed");
+    } finally {
+      setPhotoBusy(false);
+    }
+  };
+
+  const removePhoto = async () => {
+    if (!editingCoach) return;
+    setPhotoBusy(true);
+    setPhotoError("");
+    try {
+      const r = await fetch(`/api/admin-public/coaches/${editingCoach.id}/photo`, { method: "DELETE" });
+      const j = await r.json();
+      if (!j.success) throw new Error(j.error || "Remove failed");
+      setEditingCoach({ ...editingCoach, publicProfile: editingCoach.publicProfile ? { ...editingCoach.publicProfile, photoUpdatedAt: null } : null });
+      loadCoaches();
+    } catch (e: any) {
+      setPhotoError(e.message || "Remove failed");
+    } finally {
+      setPhotoBusy(false);
+    }
+  };
 
   const [formData, setFormData] = useState({
     isPublic: true,
@@ -149,7 +206,8 @@ export default function AdminCoachesPage() {
                         <div className="flex items-center gap-3">
                           <div className="relative w-9 h-9 rounded-full overflow-hidden bg-raised flex-shrink-0">
                             <Image
-                              src={c.user.avatar || "/coach_abdullah_portrait.png"}
+                              unoptimized
+                              src={photoSrc(c)}
                               alt={c.user.name}
                               fill
                               sizes="36px"
@@ -222,6 +280,37 @@ export default function AdminCoachesPage() {
               >
                 <X className="w-5 h-5" />
               </button>
+            </div>
+
+            <div className="flex items-center gap-4 p-3 rounded-control bg-raised border border-line">
+              <div className="relative w-20 h-20 rounded-full overflow-hidden bg-overlay flex-shrink-0">
+                <Image unoptimized src={photoSrc(editingCoach)} alt={editingCoach.user.name} fill sizes="80px" className="object-cover object-top" />
+              </div>
+              <div className="space-y-2">
+                <div className="text-[11px] font-bold text-muted">Public photo</div>
+                <div className="flex flex-wrap gap-2">
+                  <label className="px-3 py-1.5 rounded-control bg-brand text-brand-contrast text-xs font-bold cursor-pointer">
+                    {photoBusy ? "Uploading..." : editingCoach.publicProfile?.photoUpdatedAt ? "Change photo" : "Add photo"}
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      className="hidden"
+                      disabled={photoBusy}
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        e.target.value = "";
+                        if (f) uploadPhoto(f);
+                      }}
+                    />
+                  </label>
+                  {editingCoach.publicProfile?.photoUpdatedAt && (
+                    <button type="button" disabled={photoBusy} onClick={removePhoto} className="px-3 py-1.5 rounded-control bg-overlay text-fg text-xs font-bold">
+                      Remove photo
+                    </button>
+                  )}
+                </div>
+                {photoError && <div className="text-[11px] text-red-500 font-bold">{photoError}</div>}
+              </div>
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-4">

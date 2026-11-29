@@ -1307,6 +1307,8 @@ model PublicCoachProfile {
   displayOrder    Int      @default(0)
   publicTitle     String?  // e.g. "Head Boxing Coach"
   publicBio       String?
+  photoData       String?  // data URL of the public photo (served via /api/public/coaches/:id/photo)
+  photoUpdatedAt  DateTime?
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
   @@map("public_coach_profiles")

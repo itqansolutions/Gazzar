@@ -79,6 +79,7 @@ export default function CoachesSection({
                       alt={coach.name}
                       fill
                       sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                      unoptimized={avatarSrc.startsWith("/api/")}
                       className="object-cover object-top group-hover:scale-105 transition-transform duration-500"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-[#12141e] via-[#12141e]/40 to-transparent" />

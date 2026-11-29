@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { coachPhotoUrl } from "@/lib/coach-photo";
 import { withServedImages } from "@/lib/championship-images";
 import { redirect } from "next/navigation";
 import { SESSION_COOKIE_NAME } from "@/lib/auth/cookies";
@@ -103,7 +104,8 @@ export default async function HomePage() {
             select: {
               publicTitle: true,
               publicBio: true,
-              displayOrder: true
+              displayOrder: true,
+              photoUpdatedAt: true
             }
           }
         },
@@ -152,7 +154,7 @@ export default async function HomePage() {
     coaches = dbCoaches.map((c) => ({
       id: c.id,
       name: c.user.name,
-      avatar: c.user.avatar || "/coach_abdullah_portrait.png",
+      avatar: coachPhotoUrl(c.id, c.publicProfile?.photoUpdatedAt) || c.user.avatar || "/coach_abdullah_portrait.png",
       title: c.publicProfile?.publicTitle || (c.specialties?.[0] ? `Head Coach — ${c.specialties[0]}` : "Elite Coach"),
       bio: c.publicProfile?.publicBio || c.bio,
       specialties: c.specialties || [],

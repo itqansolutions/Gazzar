@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { coachPhotoUrl } from "@/lib/coach-photo";
 
 export const dynamic = "force-dynamic";
 
@@ -26,7 +27,8 @@ export async function GET() {
           select: {
             publicTitle: true,
             publicBio: true,
-            displayOrder: true
+            displayOrder: true,
+            photoUpdatedAt: true
           }
         }
       },
@@ -41,7 +43,7 @@ export async function GET() {
     const formattedCoaches = coaches.map((c) => ({
       id: c.id,
       name: c.user.name,
-      avatar: c.user.avatar || "/coach_abdullah_portrait.png",
+      avatar: coachPhotoUrl(c.id, c.publicProfile?.photoUpdatedAt) || c.user.avatar || "/coach_abdullah_portrait.png",
       bio: c.publicProfile?.publicBio || c.bio,
       specialties: c.specialties || [],
       yearsOfExperience: c.yearsOfExperience || 0,

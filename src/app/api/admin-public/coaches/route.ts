@@ -15,7 +15,9 @@ export async function GET(req: NextRequest) {
         user: {
           select: { id: true, name: true, email: true, avatar: true }
         },
-        publicProfile: true
+        publicProfile: {
+          select: { id: true, isPublic: true, displayOrder: true, publicTitle: true, publicBio: true, photoUpdatedAt: true }
+        }
       },
       orderBy: { user: { name: "asc" } }
     });
