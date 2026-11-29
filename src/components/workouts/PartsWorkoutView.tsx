@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Play, CheckCircle, Lock, X, Volume2, VolumeX, ListChecks, Flag } from "lucide-react";
+import ExerciseVideoButton from "./ExerciseVideoButton";
 import { useLanguage } from "@/context/LanguageContext";
 import {
   beepsBetween,
@@ -298,6 +299,11 @@ export default function PartsWorkoutView({ assignmentId, onClose, onUpdated, onS
                         <div className="flex items-baseline justify-between gap-2">
                           <span className="font-semibold">{it.exerciseNameSnapshot || it.exercise?.nameEn || it.exercise?.nameAr || "Exercise"}</span>
                           <span className="text-xs text-slate-400 text-end">{itemTargets(it)}</span>
+                        </div>
+                      )}
+                      {it.itemType === "EXERCISE" && it.exercise?.videoUrl && (
+                        <div className="mt-1">
+                          <ExerciseVideoButton compact url={it.exercise.videoUrl} title={it.exerciseNameSnapshot || it.exercise?.nameEn || it.exercise?.nameAr} />
                         </div>
                       )}
                       {it.itemType === "REST" && <span className="text-xs text-slate-400">{t("Rest", "راحة")} {it.restSeconds || it.targetTimeSeconds || ""}s</span>}

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
+import ExerciseVideoButton from "./ExerciseVideoButton";
 import { useLanguage } from "@/context/LanguageContext";
 import { useAuth } from "@/context/AuthContext";
 import {
@@ -1111,6 +1112,10 @@ export default function WorkoutModalRunner({
                     </button>
                   </div>
                 </div>
+
+                {(currentExercise.exercise as any)?.videoUrl && (
+                  <ExerciseVideoButton url={(currentExercise.exercise as any).videoUrl} title={currentExercise.exerciseName} />
+                )}
 
                 {/* Exercise Image / Thumbnail (if available) */}
                 {exerciseImageUrl && (
