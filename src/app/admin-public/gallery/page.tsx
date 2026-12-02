@@ -27,8 +27,31 @@ export default function AdminGalleryPage() {
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
+  const [file, setFile] = useState<File | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState("");
+
+  const resizeToDataUrl = (f: File) =>
+    new Promise<string>((resolve, reject) => {
+      const url = URL.createObjectURL(f);
+      const img = new window.Image();
+      img.onload = () => {
+        const max = 1600;
+        const k = Math.min(1, max / Math.max(img.width, img.height));
+        const c = document.createElement("canvas");
+        c.width = Math.round(img.width * k);
+        c.height = Math.round(img.height * k);
+        c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        resolve(c.toDataURL("image/jpeg", 0.85));
+      };
+      img.onerror = () => reject(new Error("Could not read this image"));
+      img.src = url;
+    });
+
   const [formData, setFormData] = useState({
-    imageUrl: "/coach_dark_hero.jpg",
+    imageUrl: "",
     caption: "",
     category: "training",
     isActive: true,
@@ -51,9 +74,12 @@ export default function AdminGalleryPage() {
   }, []);
 
   const openAddModal = () => {
+    setFile(null);
+    setPreview(null);
+    setFormError("");
     setFormData({
-      imageUrl: "/coach_dark_hero.jpg",
-      caption: "Athletes training at peak intensity",
+      imageUrl: "",
+      caption: "",
       category: "training",
       isActive: true,
       displayOrder: images.length + 1
@@ -63,22 +89,41 @@ export default function AdminGalleryPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!file) {
+      setFormError("Please choose a photo");
+      return;
+    }
+    setSaving(true);
+    setFormError("");
     try {
-      await fetch("/api/admin-public/gallery", {
+      const dataUrl = await resizeToDataUrl(file);
+      const res = await fetch("/api/admin-public/gallery", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          imageUrl: formData.imageUrl,
+          imageUrl: "pending",
           caption: formData.caption || null,
           category: formData.category || null,
           isActive: formData.isActive,
           displayOrder: Number(formData.displayOrder)
         })
-      });
+      }).then((r) => r.json());
+      if (!res.success) throw new Error(res.error || "Save failed");
+      const up = await fetch(`/api/admin-public/gallery/${res.data.id}/image`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ dataUrl })
+      }).then((r) => r.json());
+      if (!up.success) {
+        await fetch(`/api/admin-public/gallery/${res.data.id}`, { method: "DELETE" });
+        throw new Error(up.error || "Upload failed");
+      }
       setIsModalOpen(false);
       loadImages();
-    } catch (err) {
-      console.error("Save error:", err);
+    } catch (err: any) {
+      setFormError(err.message || "Save failed");
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -141,6 +186,7 @@ export default function AdminGalleryPage() {
                   src={img.imageUrl}
                   alt={img.caption || "Gallery item"}
                   fill
+                  unoptimized
                   sizes="300px"
                   className="object-cover"
                 />
@@ -199,16 +245,23 @@ export default function AdminGalleryPage() {
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
                 <label className="text-[11px] font-bold text-muted block mb-1">
-                  Image Path / URL *
+                  Photo *
                 </label>
                 <input
-                  type="text"
-                  required
-                  value={formData.imageUrl}
-                  onChange={(e) => setFormData({ ...formData, imageUrl: e.target.value })}
-                  className="w-full px-3 py-2 rounded-control bg-raised border border-line text-fg text-xs focus:outline-none focus:border-brand font-mono"
-                  placeholder="/coach_dark_hero.jpg"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0] || null;
+                    setFile(f);
+                    setPreview(f ? URL.createObjectURL(f) : null);
+                  }}
+                  className="w-full text-xs text-fg file:mr-3 file:px-3 file:py-2 file:rounded-control file:border-0 file:bg-brand file:text-brand-contrast file:font-bold"
                 />
+                {preview && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={preview} alt="Preview" className="mt-2 max-h-40 rounded-control border border-line" />
+                )}
+                {formError && <p className="mt-2 text-xs text-red-500 font-bold">{formError}</p>}
               </div>
 
               <div>
@@ -279,7 +332,7 @@ export default function AdminGalleryPage() {
                   type="submit"
                   className="px-5 py-2 rounded-control bg-brand hover:bg-brand-hover text-brand-contrast text-xs font-bold shadow-glow transition-all"
                 >
-                  Add Image
+                  {saving ? "Uploading..." : "Add Image"}
                 </button>
               </div>
             </form>

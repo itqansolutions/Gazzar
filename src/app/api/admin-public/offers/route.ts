@@ -40,7 +40,13 @@ export async function POST(req: NextRequest) {
       promoPrice,
       startDate,
       endDate,
-      isActive = true
+      isActive = true,
+      badgeText,
+      ctaLabel,
+      ctaPrefill,
+      template,
+      showPopup,
+      priority
     } = body;
 
     if (!title || !startDate || !endDate) {
@@ -59,7 +65,13 @@ export async function POST(req: NextRequest) {
         promoPrice: promoPrice ? Number(promoPrice) : null,
         startDate: new Date(startDate),
         endDate: new Date(endDate),
-        isActive: Boolean(isActive)
+        isActive: Boolean(isActive),
+        badgeText: badgeText || null,
+        ctaLabel: ctaLabel || null,
+        ctaPrefill: ctaPrefill || null,
+        template: ["card", "banner", "spotlight"].includes(template) ? template : "card",
+        showPopup: showPopup === undefined ? true : Boolean(showPopup),
+        priority: Number(priority) || 0
       }
     });
 

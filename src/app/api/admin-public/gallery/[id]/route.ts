@@ -67,6 +67,7 @@ export async function DELETE(
     await prisma.galleryImage.delete({
       where: { id: params.id }
     });
+    await prisma.academySetting.deleteMany({ where: { key: `gallery_img_${params.id}_data` } });
 
     return NextResponse.json({ success: true, message: "Gallery image deleted successfully" });
   } catch (error: any) {

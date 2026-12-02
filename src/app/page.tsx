@@ -11,7 +11,9 @@ import {
   PackagesSection,
   OffersSection,
   FooterSection,
-  FloatingWhatsApp
+  FloatingWhatsApp,
+  OfferPopup,
+  GallerySection
 } from "@/components/public";
 
 export const dynamic = "force-dynamic";
@@ -41,6 +43,7 @@ export default async function HomePage() {
   let packages: any[] = [];
   let championships: any[] = [];
   let offers: any[] = [];
+  let galleryPhotos: any[] = [];
 
   try {
     const [
@@ -49,7 +52,8 @@ export default async function HomePage() {
       dbCoaches,
       dbPackages,
       dbChampionships,
-      dbOffers
+      dbOffers,
+      dbGallery
     ] = await Promise.all([
       prisma.academySetting.findMany({ where: { NOT: { key: { endsWith: "_data" } } } }),
       prisma.sport.findMany({
@@ -113,7 +117,8 @@ export default async function HomePage() {
       prisma.publicOffer.findMany({
         where: {
           isActive: true,
-          endDate: { gte: new Date() }
+          startDate: { lte: new Date() },
+          endDate: { gte: new Date(Date.now() - 24 * 60 * 60 * 1000) }
         },
         include: {
           package: {
@@ -125,7 +130,12 @@ export default async function HomePage() {
             }
           }
         },
-        orderBy: { endDate: "asc" }
+        orderBy: [{ priority: "desc" }, { endDate: "asc" }]
+      }),
+      prisma.galleryImage.findMany({
+        where: { isActive: true },
+        select: { id: true, imageUrl: true, caption: true, category: true },
+        orderBy: [{ displayOrder: "asc" }, { createdAt: "desc" }]
       })
     ]);
 
@@ -134,6 +144,7 @@ export default async function HomePage() {
     }
 
     sports = dbSports;
+    galleryPhotos = dbGallery;
     coaches = dbCoaches.map((c) => ({
       id: c.id,
       name: c.user.name,
@@ -151,7 +162,10 @@ export default async function HomePage() {
     offers = dbOffers.map((o) => ({
       ...o,
       startDate: o.startDate.toISOString(),
-      endDate: o.endDate.toISOString()
+      endDate: o.endDate.toISOString(),
+      imageUpdatedAt: o.imageUpdatedAt ? o.imageUpdatedAt.toISOString() : null,
+      createdAt: undefined,
+      updatedAt: undefined
     }));
   } catch (error) {
     console.error("[HomePage] Error loading data from PostgreSQL:", error);
@@ -212,6 +226,8 @@ export default async function HomePage() {
       {/* 5. Championships & Achievements */}
       <ChampionshipsSection initialChampionships={championships} />
 
+      <GallerySection photos={galleryPhotos} />
+
       {/* 6. Elite Coaching Staff */}
       <CoachesSection
         initialCoaches={coaches}
@@ -246,6 +262,12 @@ export default async function HomePage() {
 
       {/* 10. Sticky WhatsApp Conversion Action */}
       <FloatingWhatsApp whatsappNumber={settingsDict.whatsapp_number} />
+      <OfferPopup
+        offers={offers as any}
+        whatsappNumber={settingsDict.whatsapp_number}
+        style={settingsDict.offer_popup_style || "modal"}
+        hours={Number(settingsDict.offer_popup_hours) || 24}
+      />
     </div>
   );
 }

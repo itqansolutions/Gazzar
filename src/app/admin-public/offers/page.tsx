@@ -2,6 +2,8 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
+import OfferCard from "@/components/public/OfferCard";
+import { OfferView } from "@/lib/offers";
 import {
   Tag,
   Plus,
@@ -25,12 +27,36 @@ interface PublicOfferItem {
   startDate: string;
   endDate: string;
   isActive: boolean;
+  badgeText?: string | null;
+  ctaLabel?: string | null;
+  ctaPrefill?: string | null;
+  template?: string;
+  showPopup?: boolean;
+  priority?: number;
+  imageUpdatedAt?: string | null;
 }
 
 interface PackageOption {
   id: string;
   nameEn: string;
   price: number;
+  currency?: string;
+}
+
+const TEMPLATES = [
+  { id: "card", label: "Cards", hint: "Several offers in a grid" },
+  { id: "banner", label: "Wide banner", hint: "One main offer, image on the side" },
+  { id: "spotlight", label: "Spotlight", hint: "Big campaign, image behind" }
+];
+
+async function fileToDataUrl(file: File): Promise<string> {
+  const bmp = await createImageBitmap(file);
+  const scale = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bmp.width * scale);
+  canvas.height = Math.round(bmp.height * scale);
+  canvas.getContext("2d")!.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL("image/jpeg", 0.85);
 }
 
 export default function AdminOffersPage() {
@@ -48,8 +74,41 @@ export default function AdminOffersPage() {
     promoPrice: "",
     startDate: new Date().toISOString().split("T")[0],
     endDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split("T")[0],
-    isActive: true
+    isActive: true,
+    badgeText: "",
+    ctaLabel: "",
+    ctaPrefill: "",
+    template: "card",
+    showPopup: true,
+    priority: "0"
   });
+  const [pendingImage, setPendingImage] = useState<string | null>(null);
+  const [removeImage, setRemoveImage] = useState(false);
+  const [popupStyle, setPopupStyle] = useState("modal");
+  const [popupHours, setPopupHours] = useState("24");
+  const [settingsSaved, setSettingsSaved] = useState(false);
+
+  useEffect(() => {
+    fetch("/api/admin-public/settings")
+      .then((r) => r.json())
+      .then((res) => {
+        if (res.success && res.data) {
+          if (res.data.offer_popup_style) setPopupStyle(res.data.offer_popup_style);
+          if (res.data.offer_popup_hours) setPopupHours(String(res.data.offer_popup_hours));
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const savePopupSettings = async () => {
+    await fetch("/api/admin-public/settings", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ offer_popup_style: popupStyle, offer_popup_hours: popupHours || "24" })
+    });
+    setSettingsSaved(true);
+    setTimeout(() => setSettingsSaved(false), 2500);
+  };
 
   const loadData = () => {
     setLoading(true);
@@ -79,8 +138,16 @@ export default function AdminOffersPage() {
       promoPrice: "",
       startDate: new Date().toISOString().split("T")[0],
       endDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split("T")[0],
-      isActive: true
+      isActive: true,
+      badgeText: "",
+      ctaLabel: "",
+      ctaPrefill: "",
+      template: "card",
+      showPopup: true,
+      priority: "0"
     });
+    setPendingImage(null);
+    setRemoveImage(false);
     setIsModalOpen(true);
   };
 
@@ -94,8 +161,16 @@ export default function AdminOffersPage() {
       promoPrice: o.promoPrice ? String(o.promoPrice) : "",
       startDate: o.startDate.split("T")[0],
       endDate: o.endDate.split("T")[0],
-      isActive: o.isActive
+      isActive: o.isActive,
+      badgeText: o.badgeText || "",
+      ctaLabel: o.ctaLabel || "",
+      ctaPrefill: o.ctaPrefill || "",
+      template: o.template || "card",
+      showPopup: o.showPopup !== false,
+      priority: String(o.priority ?? 0)
     });
+    setPendingImage(null);
+    setRemoveImage(false);
     setIsModalOpen(true);
   };
 
@@ -109,10 +184,17 @@ export default function AdminOffersPage() {
       promoPrice: formData.promoPrice ? Number(formData.promoPrice) : null,
       startDate: new Date(formData.startDate).toISOString(),
       endDate: new Date(formData.endDate).toISOString(),
-      isActive: formData.isActive
+      isActive: formData.isActive,
+      badgeText: formData.badgeText || null,
+      ctaLabel: formData.ctaLabel || null,
+      ctaPrefill: formData.ctaPrefill || null,
+      template: formData.template,
+      showPopup: formData.showPopup,
+      priority: Number(formData.priority) || 0
     };
 
     try {
+      let offerId = editingOffer?.id;
       if (editingOffer) {
         await fetch(`/api/admin-public/offers/${editingOffer.id}`, {
           method: "PUT",
@@ -120,11 +202,22 @@ export default function AdminOffersPage() {
           body: JSON.stringify(payload)
         });
       } else {
-        await fetch("/api/admin-public/offers", {
+        const res = await fetch("/api/admin-public/offers", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload)
         });
+        const json = await res.json();
+        offerId = json?.data?.id;
+      }
+      if (offerId && pendingImage) {
+        await fetch(`/api/admin-public/offers/${offerId}/image`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ dataUrl: pendingImage })
+        });
+      } else if (offerId && removeImage) {
+        await fetch(`/api/admin-public/offers/${offerId}/image`, { method: "DELETE" });
       }
       setIsModalOpen(false);
       loadData();
@@ -141,6 +234,24 @@ export default function AdminOffersPage() {
     } catch (err) {
       console.error("Delete error:", err);
     }
+  };
+
+  const previewPkg = packages.find((p) => p.id === formData.packageId);
+  const previewOffer: OfferView = {
+    id: editingOffer?.id || "preview",
+    title: formData.title || "Offer title",
+    description: formData.description,
+    discount: formData.discount ? Number(formData.discount) : null,
+    promoPrice: formData.promoPrice ? Number(formData.promoPrice) : null,
+    startDate: formData.startDate,
+    endDate: formData.endDate,
+    badgeText: formData.badgeText,
+    ctaLabel: formData.ctaLabel,
+    template: formData.template,
+    imageUpdatedAt: removeImage ? null : editingOffer?.imageUpdatedAt || null,
+    package: previewPkg
+      ? { id: previewPkg.id, nameEn: previewPkg.nameEn, price: previewPkg.price, currency: previewPkg.currency || "EGP" }
+      : null
   };
 
   return (
@@ -169,6 +280,38 @@ export default function AdminOffersPage() {
         >
           <Plus className="w-4 h-4" />
           <span>Add New Offer</span>
+        </button>
+      </div>
+
+      <div className="bg-card border border-line rounded-card p-5 shadow-card flex flex-col sm:flex-row sm:items-end gap-4">
+        <div className="flex-1">
+          <label className="text-[11px] font-bold text-muted block mb-1">Visitor popup for active offers</label>
+          <select
+            value={popupStyle}
+            onChange={(e) => setPopupStyle(e.target.value)}
+            className="w-full px-3 py-2 rounded-control bg-raised border border-line text-fg text-xs focus:outline-none focus:border-brand"
+          >
+            <option value="modal">Popup (centered on desktop, bottom sheet on mobile)</option>
+            <option value="banner">Small bottom banner</option>
+            <option value="off">Off (offers only appear in the page)</option>
+          </select>
+        </div>
+        <div className="sm:w-48">
+          <label className="text-[11px] font-bold text-muted block mb-1">Show again after (hours)</label>
+          <input
+            type="number"
+            min="1"
+            value={popupHours}
+            onChange={(e) => setPopupHours(e.target.value)}
+            className="w-full px-3 py-2 rounded-control bg-raised border border-line text-fg text-xs focus:outline-none focus:border-brand"
+          />
+        </div>
+        <button
+          type="button"
+          onClick={savePopupSettings}
+          className="px-4 py-2 rounded-control bg-brand text-brand-contrast text-xs font-bold"
+        >
+          {settingsSaved ? "Saved ✓" : "Save popup settings"}
         </button>
       </div>
 
@@ -244,7 +387,7 @@ export default function AdminOffersPage() {
 
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-card border border-line rounded-card max-w-lg w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+          <div className="bg-card border border-line rounded-card max-w-xl w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-3 border-b border-line">
               <h3 className="text-base font-bold text-fg">
                 {editingOffer ? "Edit Promotional Offer" : "Add Promotional Offer"}
@@ -358,6 +501,126 @@ export default function AdminOffersPage() {
                   className="w-full px-3 py-2 rounded-control bg-raised border border-line text-fg text-xs focus:outline-none focus:border-brand"
                   placeholder="Explain eligibility, bonuses, or promo conditions..."
                 />
+              </div>
+
+              <div>
+                <label className="text-[11px] font-bold text-muted block mb-2">Display template</label>
+                <div className="grid grid-cols-3 gap-2">
+                  {TEMPLATES.map((t) => (
+                    <button
+                      type="button"
+                      key={t.id}
+                      onClick={() => setFormData({ ...formData, template: t.id })}
+                      className={`p-2.5 rounded-control border text-left transition-colors ${
+                        formData.template === t.id ? "border-brand bg-brand-soft" : "border-line bg-raised"
+                      }`}
+                    >
+                      <div className="text-[11px] font-black text-fg">{t.label}</div>
+                      <div className="text-[10px] text-muted mt-0.5">{t.hint}</div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <label className="text-[11px] font-bold text-muted block mb-1">Offer image</label>
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={async (e) => {
+                    const f = e.target.files?.[0];
+                    if (!f) return;
+                    try {
+                      setPendingImage(await fileToDataUrl(f));
+                      setRemoveImage(false);
+                    } catch {
+                      alert("Could not read this image");
+                    }
+                  }}
+                  className="text-xs text-muted"
+                />
+                {(editingOffer?.imageUpdatedAt || pendingImage) && !removeImage && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPendingImage(null);
+                      setRemoveImage(true);
+                    }}
+                    className="ml-3 text-xs font-bold text-red-500"
+                  >
+                    Remove image
+                  </button>
+                )}
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-[11px] font-bold text-muted block mb-1">Small badge text (optional)</label>
+                  <input
+                    type="text"
+                    value={formData.badgeText}
+                    onChange={(e) => setFormData({ ...formData, badgeText: e.target.value })}
+                    className="w-full px-3 py-2 rounded-control bg-raised border border-line text-fg text-xs focus:outline-none focus:border-brand"
+                    placeholder="e.g. NEW YEAR"
+                  />
+                </div>
+                <div>
+                  <label className="text-[11px] font-bold text-muted block mb-1">Button text (optional)</label>
+                  <input
+                    type="text"
+                    value={formData.ctaLabel}
+                    onChange={(e) => setFormData({ ...formData, ctaLabel: e.target.value })}
+                    className="w-full px-3 py-2 rounded-control bg-raised border border-line text-fg text-xs focus:outline-none focus:border-brand"
+                    placeholder="Claim on WhatsApp"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="text-[11px] font-bold text-muted block mb-1">WhatsApp message (optional)</label>
+                <input
+                  type="text"
+                  value={formData.ctaPrefill}
+                  onChange={(e) => setFormData({ ...formData, ctaPrefill: e.target.value })}
+                  className="w-full px-3 py-2 rounded-control bg-raised border border-line text-fg text-xs focus:outline-none focus:border-brand"
+                  placeholder="Text that opens pre-written in WhatsApp"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 items-end">
+                <div className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    id="showPopupOffer"
+                    checked={formData.showPopup}
+                    onChange={(e) => setFormData({ ...formData, showPopup: e.target.checked })}
+                    className="rounded text-brand focus:ring-brand"
+                  />
+                  <label htmlFor="showPopupOffer" className="text-xs font-bold text-fg cursor-pointer">
+                    Show as popup to visitors
+                  </label>
+                </div>
+                <div>
+                  <label className="text-[11px] font-bold text-muted block mb-1">Priority (higher shows first)</label>
+                  <input
+                    type="number"
+                    value={formData.priority}
+                    onChange={(e) => setFormData({ ...formData, priority: e.target.value })}
+                    className="w-full px-3 py-2 rounded-control bg-raised border border-line text-fg text-xs focus:outline-none focus:border-brand"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="text-[11px] font-bold text-muted block mb-1">Live preview</label>
+                <div className="rounded-card bg-[#09090f] p-3">
+                  <OfferCard
+                    offer={previewOffer}
+                    whatsappNumber=""
+                    template={formData.template}
+                    previewImage={removeImage ? null : pendingImage}
+                  />
+                </div>
               </div>
 
               <div className="flex items-center gap-2 pt-2">

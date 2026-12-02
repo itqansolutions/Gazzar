@@ -52,7 +52,15 @@ export async function PUT(
         }),
         ...(body.startDate !== undefined && { startDate: new Date(body.startDate) }),
         ...(body.endDate !== undefined && { endDate: new Date(body.endDate) }),
-        ...(body.isActive !== undefined && { isActive: Boolean(body.isActive) })
+        ...(body.isActive !== undefined && { isActive: Boolean(body.isActive) }),
+        ...(body.badgeText !== undefined && { badgeText: body.badgeText || null }),
+        ...(body.ctaLabel !== undefined && { ctaLabel: body.ctaLabel || null }),
+        ...(body.ctaPrefill !== undefined && { ctaPrefill: body.ctaPrefill || null }),
+        ...(body.template !== undefined && {
+          template: ["card", "banner", "spotlight"].includes(body.template) ? body.template : "card"
+        }),
+        ...(body.showPopup !== undefined && { showPopup: Boolean(body.showPopup) }),
+        ...(body.priority !== undefined && { priority: Number(body.priority) || 0 })
       }
     });
 
@@ -74,6 +82,7 @@ export async function DELETE(
     await prisma.publicOffer.delete({
       where: { id: params.id }
     });
+    await prisma.academySetting.deleteMany({ where: { key: `offer_img_${params.id}_data` } });
 
     return NextResponse.json({ success: true, message: "Offer deleted successfully" });
   } catch (error: any) {

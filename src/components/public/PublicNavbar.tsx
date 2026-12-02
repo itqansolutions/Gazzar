@@ -42,6 +42,7 @@ export default function PublicNavbar({ whatsappNumber = "" }: PublicNavbarProps)
     { label: "About", href: "#about" },
     { label: "Sports", href: "#sports" },
     { label: "Championships", href: "#championships" },
+    { label: "Gallery", href: "#gallery" },
     { label: "Coaches", href: "#coaches" },
     { label: "Memberships", href: "#packages" },
     { label: "Offers", href: "#offers" },

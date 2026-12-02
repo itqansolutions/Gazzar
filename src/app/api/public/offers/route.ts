@@ -8,7 +8,8 @@ export async function GET() {
     const offers = await prisma.publicOffer.findMany({
       where: {
         isActive: true,
-        endDate: { gte: new Date() }
+        startDate: { lte: new Date() },
+        endDate: { gte: new Date(Date.now() - 24 * 60 * 60 * 1000) }
       },
       include: {
         package: {
@@ -22,7 +23,7 @@ export async function GET() {
           }
         }
       },
-      orderBy: { endDate: "asc" }
+      orderBy: [{ priority: "desc" }, { endDate: "asc" }]
     });
 
     return NextResponse.json(

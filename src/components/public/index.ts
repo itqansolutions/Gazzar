@@ -8,3 +8,6 @@ export { default as PackagesSection } from "./PackagesSection";
 export { default as OffersSection } from "./OffersSection";
 export { default as FooterSection } from "./FooterSection";
 export { default as FloatingWhatsApp } from "./FloatingWhatsApp";
+
+export { default as OfferPopup } from "./OfferPopup";
+export { default as GallerySection } from "./GallerySection";
