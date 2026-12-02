@@ -24,11 +24,6 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       return;
     }
 
-    if (!loading && user && isPublicLanding) {
-      router.replace("/dashboard");
-      return;
-    }
-
     if (!loading && user) {
       const clientRestrictedRoutes = [
         "/users",
@@ -79,7 +74,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   // Public layouts: unauthenticated users on "/" or "/reset-password"
-  if ((isPublicLanding || isResetPassword) && !user) {
+  if (isPublicLanding || (isResetPassword && !user)) {
     return <>{children}</>;
   }
 

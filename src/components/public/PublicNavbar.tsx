@@ -3,7 +3,9 @@
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import GXLogo from "@/components/brand/GXLogo";
-import { Menu, X, ArrowRight, Phone, Mail } from "lucide-react";
+import { Menu, X, ArrowRight, Phone, Mail, Sun, Moon } from "lucide-react";
+import { useTheme } from "@/context/ThemeContext";
+import { useAuth } from "@/context/AuthContext";
 
 interface PublicNavbarProps {
   whatsappNumber?: string;
@@ -12,6 +14,21 @@ interface PublicNavbarProps {
 export default function PublicNavbar({ whatsappNumber = "" }: PublicNavbarProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
+  const { theme, toggleTheme } = useTheme();
+  const { user } = useAuth();
+  const portalHref = user ? "/dashboard" : "/login";
+  const portalLabel = user ? "Dashboard" : "Login";
+  const themeButton = (
+    <button
+      type="button"
+      onClick={toggleTheme}
+      aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+      title={theme === "dark" ? "Light mode" : "Dark mode"}
+      className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-slate-300 hover:text-white hover:bg-white/[0.08] border border-white/[0.08] transition-colors"
+    >
+      {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+    </button>
+  );
 
   useEffect(() => {
     const handleScroll = () => {
@@ -57,7 +74,7 @@ export default function PublicNavbar({ whatsappNumber = "" }: PublicNavbarProps)
         <div className="flex items-center justify-between h-18 sm:h-20">
           {/* Brand Logo */}
           <Link href="/" className="flex items-center gap-3 group focus:outline-none py-2">
-            <GXLogo size="md" priority forceTheme="dark" />
+            <GXLogo size="md" priority />
           </Link>
 
           {/* Desktop Nav Links */}
@@ -98,22 +115,24 @@ export default function PublicNavbar({ whatsappNumber = "" }: PublicNavbarProps)
               </a>
             )}
 
+            {themeButton}
             <Link
-              href="/login"
+              href={portalHref}
               className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-red-600 hover:bg-red-500 shadow-[0_2px_16px_rgba(225,29,72,0.35)] transition-all min-h-[44px]"
             >
-              <span>Login</span>
+              <span>{portalLabel}</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
 
           {/* Mobile Hamburger & Login Button */}
           <div className="flex lg:hidden items-center space-x-2">
+            {themeButton}
             <Link
-              href="/login"
+              href={portalHref}
               className="px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-red-600 hover:bg-red-500 transition-colors min-h-[44px] flex items-center justify-center"
             >
-              Login
+              {portalLabel}
             </Link>
 
             <button
@@ -159,11 +178,11 @@ export default function PublicNavbar({ whatsappNumber = "" }: PublicNavbarProps)
             )}
 
             <Link
-              href="/login"
+              href={portalHref}
               onClick={() => setMobileMenuOpen(false)}
               className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-xs font-bold text-white bg-red-600 hover:bg-red-500 shadow-[0_2px_16px_rgba(225,29,72,0.35)] min-h-[44px]"
             >
-              <span>Athlete Portal Login</span>
+              <span>{user ? "Go to Dashboard" : "Athlete Portal Login"}</span>
               <ArrowRight className="w-4 h-4" />
             </Link>
           </div>

@@ -214,3 +214,34 @@ html.light .texture-hatch {
   transform: skewX(-22deg);
   background: linear-gradient(180deg, var(--brand), rgba(0, 0, 0, 0));
 }
+/* ===== Public site light mode (scoped to .pub; footer stays dark) ===== */
+html.light .pub { color: #0f172a; background: #f8fafc; }
+html.light .pub [class~="bg-[#09090f]"], html.light .pub [class~="bg-[#07070c]"] { background-color: #f8fafc !important; }
+html.light .pub [class~="bg-[#0b0c13]"], html.light .pub [class~="bg-[#0d0e14]"], html.light .pub [class~="bg-[#0e0e16]"], html.light .pub [class~="bg-[#11131c]"] { background-color: #eef2f7 !important; }
+html.light .pub [class~="bg-[#12141e]"], html.light .pub [class~="bg-[#141724]"], html.light .pub [class~="bg-[#181a26]"] { background-color: #ffffff !important; box-shadow: 0 4px 24px rgb(15 23 42 / 0.08); }
+html.light .pub [class*="bg-[#09090f]/"] { background-color: rgb(248 250 252 / 0.92) !important; box-shadow: 0 2px 16px rgb(15 23 42 / 0.08); }
+html.light .pub [class*="bg-[#141724]/"] { background-color: rgb(255 255 255 / 0.92) !important; }
+/* gradients that fade into the dark page background */
+html.light .pub [class*="from-[#09090f]"], html.light .pub [class*="from-[#12141e]"], html.light .pub [class*="from-[#1c1418]"] { --tw-gradient-from: #f8fafc var(--tw-gradient-from-position, ); --tw-gradient-to: rgb(248 250 252 / 0) var(--tw-gradient-to-position, ); }
+html.light .pub [class*="via-[#"] { --tw-gradient-stops: var(--tw-gradient-from), rgb(248 250 252 / 0.7), var(--tw-gradient-to) !important; }
+html.light .pub [class*="to-[#09090f]"], html.light .pub [class*="to-[#0d0e14]"] { --tw-gradient-to: #f8fafc var(--tw-gradient-to-position, ); }
+/* text */
+html.light .pub .text-white { color: #0f172a; }
+html.light .pub .text-slate-200 { color: #1e293b; }
+html.light .pub .text-slate-300 { color: #334155; }
+html.light .pub .text-slate-400 { color: #475569; }
+html.light .pub .text-slate-500 { color: #64748b; }
+html.light .pub [class*="hover:text-white"]:hover { color: #0f172a; }
+/* white-on-red buttons, badges on photos keep white text */
+html.light .pub [class*="bg-red-"], html.light .pub [class*="bg-red-"] *, html.light .pub [class*="from-red-"], html.light .pub [class*="from-red-"] *, html.light .pub [class*="bg-black/"], html.light .pub [class*="bg-black/"] * { color: #ffffff; }
+html.light .pub [class*="bg-red-600/"], html.light .pub [class*="bg-red-600/"] * { color: inherit; }
+html.light .pub .text-transparent { color: transparent; }
+html.light .pub [class*="text-red-"] { color: #dc2626; }
+html.light .pub [class*="text-emerald-4"] { color: #059669; }
+/* white tints become dark tints */
+html.light .pub [class~="border-white/[0.06]"], html.light .pub [class~="border-white/[0.08]"], html.light .pub [class~="border-white/[0.1]"], html.light .pub [class~="border-white/10"] { border-color: rgb(15 23 42 / 0.12); }
+html.light .pub [class~="bg-white/[0.03]"], html.light .pub [class~="bg-white/[0.04]"], html.light .pub [class~="bg-white/[0.05]"], html.light .pub [class~="bg-white/[0.06]"] { background-color: rgb(15 23 42 / 0.04); }
+html.light .pub [class~="bg-white/[0.08]"] { background-color: rgb(15 23 42 / 0.07); }
+html.light .pub [class*="hover:bg-white/"]:hover { background-color: rgb(15 23 42 / 0.08); }
+html.light .pub [class~="border-white"] { border-color: rgb(15 23 42 / 0.2); }
+html.light .pub .backdrop-blur-md[class*="bg-white"] { background-color: rgb(15 23 42 / 0.05); }

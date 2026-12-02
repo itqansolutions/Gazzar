@@ -1,9 +1,5 @@
-import { cookies } from "next/headers";
 import { coachPhotoUrl } from "@/lib/coach-photo";
 import { withServedImages } from "@/lib/championship-images";
-import { redirect } from "next/navigation";
-import { SESSION_COOKIE_NAME } from "@/lib/auth/cookies";
-import { authService } from "@/lib/auth/auth-service";
 import prisma from "@/lib/prisma";
 import {
   PublicNavbar,
@@ -21,20 +17,7 @@ import {
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  // 1. Server-Side Authentication Verification
-  const cookieStore = cookies();
-  const sessionToken = cookieStore.get(SESSION_COOKIE_NAME)?.value;
-
-  if (sessionToken) {
-    try {
-      const validation = await authService.getCurrentUser(sessionToken);
-      if (validation.valid && validation.user) {
-        redirect("/dashboard");
-      }
-    } catch {
-      // In case of error or invalid token, fall through to public landing page
-    }
-  }
+  // Public site is always shown (logged-in users see it too; the navbar shows a Dashboard button instead of Login).
 
   // 2. Fetch Public Academy Data Directly (Fast Server Side Rendering)
   let settingsDict: Record<string, string> = {
@@ -189,6 +172,7 @@ export default async function HomePage() {
 
   return (
     <div className="min-h-screen bg-[#09090f] text-white selection:bg-red-600 selection:text-white">
+      <div className="pub">
       {/* 1. Header Navigation */}
       <PublicNavbar whatsappNumber={settingsDict.whatsapp_number} />
 
@@ -245,6 +229,8 @@ export default async function HomePage() {
         initialOffers={offers}
         whatsappNumber={settingsDict.whatsapp_number}
       />
+
+      </div>
 
       {/* 9. Academy Footer */}
       <FooterSection
