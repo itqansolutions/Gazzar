@@ -201,7 +201,14 @@ export default function UsersPage() {
     }
   };
 
-  const handleGenerateResetLink = async (user: User) => {
+  const normalizeWaPhone = (raw: string) => {
+    const d = (raw || "").replace(/[^0-9]/g, "");
+    if (d.startsWith("00")) return d.slice(2);
+    if (d.startsWith("0")) return "20" + d.slice(1); // Egyptian local format
+    return d;
+  };
+
+  const handleGenerateResetLink = async (user: User, sendNow = false) => {
     try {
       const res = await fetch("/api/auth/reset-link", {
         method: "POST",
@@ -220,6 +227,10 @@ export default function UsersPage() {
         resetUrl: json.data.resetUrl
       });
       setCopiedLink(false);
+      if (sendNow && json.data.userPhone) {
+        const msg = `Hello ${json.data.userName}, here is your secure password activation link for GX Fitness Academy: ${json.data.resetUrl} (Valid for 24 hours)`;
+        window.open(`https://wa.me/${normalizeWaPhone(json.data.userPhone)}?text=${encodeURIComponent(msg)}`, "_blank");
+      }
     } catch (err: any) {
       showNotification(err.message || "Failed to create reset link", "error");
     }
@@ -413,6 +424,15 @@ export default function UsersPage() {
                   </td>
                   <td className="px-4 py-3.5 text-center">
                     <div className="flex items-center justify-center space-x-1.5">
+                      <button
+                        onClick={() => handleGenerateResetLink(u, true)}
+                        title="Send new password link to the athlete (WhatsApp)"
+                        aria-label="Send new password link via WhatsApp"
+                        className="p-1.5 rounded-lg text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 transition-colors"
+                      >
+                        <Link2 className="w-4 h-4" />
+                      </button>
+
                       <button
                         onClick={() => setResetChoiceUser(u)}
                         title="Reset password"
@@ -826,7 +846,7 @@ export default function UsersPage() {
               <div className="pt-2">
                 {resetLinkModal.userPhone ? (
                   <a
-                    href={`https://wa.me/${resetLinkModal.userPhone.replace(/[^0-9]/g, "")}?text=${encodeURIComponent(
+                    href={`https://wa.me/${normalizeWaPhone(resetLinkModal.userPhone)}?text=${encodeURIComponent(
                       `Hello ${resetLinkModal.userName}, here is your secure password activation link for GX Fitness Academy: ${resetLinkModal.resetUrl} (Valid for 24 hours)`
                     )}`}
                     target="_blank"

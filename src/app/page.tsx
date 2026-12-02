@@ -68,7 +68,7 @@ export default async function HomePage() {
       dbChampionships,
       dbOffers
     ] = await Promise.all([
-      prisma.academySetting.findMany(),
+      prisma.academySetting.findMany({ where: { NOT: { key: { endsWith: "_data" } } } }),
       prisma.sport.findMany({
         where: { isActive: true },
         select: {
@@ -185,6 +185,17 @@ export default async function HomePage() {
         tagline={settingsDict.academy_tagline}
         description={settingsDict.academy_description}
         whatsappNumber={settingsDict.whatsapp_number}
+        titleMain={settingsDict.hero_title_main}
+        titleHighlight={settingsDict.hero_title_highlight}
+        ctaPrimary={settingsDict.hero_cta_primary}
+        ctaWhatsapp={settingsDict.hero_cta_whatsapp}
+        backgroundUrl={settingsDict.hero_bg_v ? `/api/public/site-image/hero_bg?v=${settingsDict.hero_bg_v}` : undefined}
+        stats={[
+          { value: settingsDict.athletes_trained, label: settingsDict.hero_stat1_label },
+          { value: settingsDict.sports_offered, label: settingsDict.hero_stat2_label },
+          { value: settingsDict.years_experience, label: settingsDict.hero_stat3_label },
+          { value: settingsDict.hero_stat4_value, label: settingsDict.hero_stat4_label }
+        ]}
       />
 
       {/* 3. About & Philosophy */}
@@ -194,6 +205,12 @@ export default async function HomePage() {
         yearsExperience={settingsDict.years_experience}
         athletesTrained={settingsDict.athletes_trained}
         sportsOffered={settingsDict.sports_offered}
+        imageUrl={settingsDict.about_image_v ? `/api/public/site-image/about_image?v=${settingsDict.about_image_v}` : undefined}
+        cardKicker={settingsDict.about_card_kicker}
+        cardTitle={settingsDict.about_card_title}
+        badge={settingsDict.about_badge}
+        headingMain={settingsDict.about_heading_main}
+        headingHighlight={settingsDict.about_heading_highlight}
       />
 
       {/* 4. Sports & Disciplines */}

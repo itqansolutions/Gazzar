@@ -8,6 +8,12 @@ interface AboutSectionProps {
   yearsExperience?: string;
   athletesTrained?: string;
   sportsOffered?: string;
+  imageUrl?: string;
+  cardKicker?: string;
+  cardTitle?: string;
+  badge?: string;
+  headingMain?: string;
+  headingHighlight?: string;
 }
 
 export default function AboutSection({
@@ -15,7 +21,13 @@ export default function AboutSection({
   description = "GX Fitness Academy was founded on the conviction that real athletic development requires uncompromising discipline, science-backed programming, and world-class coaching. Whether you are aiming for podium-level championship competition or lifelong athletic conditioning, our academy provides the arena, the knowledge, and the community to push your limits.",
   yearsExperience = "10+",
   athletesTrained = "1,500+",
-  sportsOffered = "8+"
+  sportsOffered = "8+",
+  imageUrl,
+  cardKicker,
+  cardTitle,
+  badge,
+  headingMain,
+  headingHighlight
 }: AboutSectionProps) {
   const pillars = [
     {
@@ -47,7 +59,8 @@ export default function AboutSection({
             <div className="relative mx-auto max-w-[420px] lg:max-w-none rounded-3xl overflow-hidden border border-white/[0.1] shadow-[0_20px_50px_rgba(0,0,0,0.6)]">
               <div className="aspect-[4/5] relative">
                 <Image
-                  src="/coach_abdullah_action.png"
+                  src={imageUrl || "/coach_abdullah_action.png"}
+                  unoptimized={Boolean(imageUrl)}
                   alt="Coach in Action - GX Academy"
                   fill
                   sizes="(max-width: 1024px) 100vw, 420px"
@@ -59,8 +72,8 @@ export default function AboutSection({
               {/* Floating Stat Card Badge */}
               <div className="absolute bottom-5 left-5 right-5 p-4 rounded-2xl bg-[#141724]/90 backdrop-blur-md border border-white/10 shadow-xl flex items-center justify-between">
                 <div>
-                  <div className="text-xs uppercase tracking-wider text-slate-400 font-bold">Standard of Excellence</div>
-                  <div className="text-base font-black text-white mt-0.5">Top-Tier Athletic Facility</div>
+                  <div className="text-xs uppercase tracking-wider text-slate-400 font-bold">{cardKicker || "Standard of Excellence"}</div>
+                  <div className="text-base font-black text-white mt-0.5">{cardTitle || "Top-Tier Athletic Facility"}</div>
                 </div>
                 <div className="w-10 h-10 rounded-xl bg-red-600/20 text-red-500 flex items-center justify-center font-black">
                   GX
@@ -77,13 +90,13 @@ export default function AboutSection({
             <div>
               <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/[0.05] border border-white/[0.08] text-red-400 text-xs font-bold uppercase tracking-wider mb-4">
                 <ShieldCheck className="w-3.5 h-3.5" />
-                <span>About GX Academy</span>
+                <span>{badge || "About GX Academy"}</span>
               </div>
 
               <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black uppercase tracking-tight leading-tight">
-                Built For Discipline.{" "}
+                {headingMain || "Built For Discipline."}{" "}
                 <span className="text-transparent bg-clip-text bg-gradient-to-r from-red-500 to-rose-400">
-                  Engineered For Results.
+                  {headingHighlight || "Engineered For Results."}
                 </span>
               </h2>
 

@@ -5,7 +5,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
-    const settings = await prisma.academySetting.findMany();
+    const settings = await prisma.academySetting.findMany({ where: { NOT: { key: { endsWith: "_data" } } } });
     const dictionary: Record<string, string> = {};
     for (const s of settings) {
       dictionary[s.key] = s.value;

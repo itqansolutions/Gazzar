@@ -78,6 +78,84 @@ export default function AdminSettingsPage() {
     }
   };
 
+  const uploadSiteImage = async (slot: string, file: File | null) => {
+    if (!file) return;
+    try {
+      const bmp = await createImageBitmap(file);
+      const max = 1600;
+      const scale = Math.min(1, max / Math.max(bmp.width, bmp.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(bmp.width * scale);
+      canvas.height = Math.round(bmp.height * scale);
+      canvas.getContext("2d")!.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+      const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
+      const res = await fetch("/api/admin-public/site-image", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ slot, dataUrl })
+      });
+      const json = await res.json();
+      if (!json.success) throw new Error(json.error || "Upload failed");
+      setSettings((prev) => ({ ...prev, [`${slot}_v`]: json.data.version }));
+    } catch (err: any) {
+      alert(err.message || "Image upload failed");
+    }
+  };
+
+  const removeSiteImage = async (slot: string) => {
+    const res = await fetch(`/api/admin-public/site-image?slot=${slot}`, { method: "DELETE" });
+    const json = await res.json();
+    if (json.success) {
+      setSettings((prev) => {
+        const next = { ...prev };
+        delete next[`${slot}_v`];
+        return next;
+      });
+    }
+  };
+
+  const textField = (key: string, label: string, placeholder: string) => (
+    <div>
+      <label className="text-[11px] font-bold text-muted block mb-1">{label}</label>
+      <input
+        type="text"
+        value={settings[key] || ""}
+        onChange={(e) => handleChange(key, e.target.value)}
+        className="w-full px-3 py-2 rounded-control bg-raised border border-line text-fg text-xs focus:outline-none focus:border-brand"
+        placeholder={placeholder}
+      />
+    </div>
+  );
+
+  const imageField = (slot: string, label: string) => (
+    <div className="space-y-2">
+      <label className="text-[11px] font-bold text-muted block">{label}</label>
+      {settings[`${slot}_v`] ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={`/api/public/site-image/${slot}?v=${settings[`${slot}_v`]}`}
+          alt={label}
+          className="w-full max-w-xs h-40 object-cover rounded-control border border-line"
+        />
+      ) : (
+        <div className="text-[11px] text-muted">Using the default image</div>
+      )}
+      <div className="flex items-center gap-2">
+        <input
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          onChange={(e) => uploadSiteImage(slot, e.target.files?.[0] || null)}
+          className="text-xs text-muted"
+        />
+        {settings[`${slot}_v`] && (
+          <button type="button" onClick={() => removeSiteImage(slot)} className="text-xs font-bold text-red-500">
+            Remove (use default)
+          </button>
+        )}
+      </div>
+    </div>
+  );
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -307,6 +385,39 @@ export default function AdminSettingsPage() {
                 placeholder="https://tiktok.com/@..."
               />
             </div>
+          </div>
+        </div>
+
+        {/* Homepage Content */}
+        <div className="p-6 rounded-card bg-card border border-line shadow-card space-y-4">
+          <div className="flex items-center gap-2 pb-3 border-b border-line text-sm font-bold text-fg">
+            <Globe className="w-4 h-4 text-brand" />
+            <span>Homepage Text &amp; Images</span>
+          </div>
+          <p className="text-[11px] text-muted">
+            Leave a field empty to use the default text. The hero paragraph, stat numbers, and the About paragraph come from the fields above.
+          </p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {textField("hero_title_main", "Hero title (first part)", "Train Like A")}
+            {textField("hero_title_highlight", "Hero title (red highlighted part)", "Champion.")}
+            {textField("hero_cta_primary", "Hero button text", "Explore Memberships")}
+            {textField("hero_cta_whatsapp", "Hero WhatsApp button text", "Contact on WhatsApp")}
+            {textField("hero_stat1_label", "Stat 1 label (number = Athletes Coached above)", "Athletes Coached")}
+            {textField("hero_stat2_label", "Stat 2 label (number = Sports Offered above)", "Sports Disciplines")}
+            {textField("hero_stat3_label", "Stat 3 label (number = Years Experience above)", "Years Experience")}
+            {textField("hero_stat4_value", "Stat 4 number", "100%")}
+            {textField("hero_stat4_label", "Stat 4 label", "Dedicated Support")}
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-line">
+            {textField("about_badge", "About badge", "About GX Academy")}
+            {textField("about_heading_main", "About heading (first part)", "Built For Discipline.")}
+            {textField("about_heading_highlight", "About heading (red part)", "Engineered For Results.")}
+            {textField("about_card_kicker", "Image card small text", "Standard of Excellence")}
+            {textField("about_card_title", "Image card title", "Top-Tier Athletic Facility")}
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-2 border-t border-line">
+            {imageField("hero_bg", "Hero background image")}
+            {imageField("about_image", "About section image")}
           </div>
         </div>
 

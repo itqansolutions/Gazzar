@@ -9,14 +9,39 @@ interface HeroSectionProps {
   tagline?: string;
   description?: string;
   whatsappNumber?: string;
+  titleMain?: string;
+  titleHighlight?: string;
+  ctaPrimary?: string;
+  ctaWhatsapp?: string;
+  ctaContact?: string;
+  backgroundUrl?: string;
+  stats?: { value: string; label: string }[];
 }
 
 export default function HeroSection({
   academyName = "GX Fitness Academy",
   tagline = "Train Hard. Live Strong.",
   description = "A premier sports and fitness training academy built for athletic excellence, strength mastery, and life-changing physical transformation.",
-  whatsappNumber = ""
+  whatsappNumber = "",
+  titleMain,
+  titleHighlight,
+  ctaPrimary,
+  ctaWhatsapp,
+  ctaContact,
+  backgroundUrl,
+  stats
 }: HeroSectionProps) {
+  const defaultStats = [
+    { value: "1,500+", label: "Athletes Coached" },
+    { value: "8+", label: "Sports Disciplines" },
+    { value: "10+", label: "Years Experience" },
+    { value: "100%", label: "Dedicated Support" }
+  ];
+  const statList = defaultStats.map((d, i) => ({
+    value: stats?.[i]?.value || d.value,
+    label: stats?.[i]?.label || d.label
+  }));
+  const statColors = ["text-white", "text-red-500", "text-white", "text-emerald-400"];
   const cleanWhatsApp = (whatsappNumber || "").replace(/[^0-9]/g, "");
   const hasWhatsApp = Boolean(cleanWhatsApp);
 
@@ -33,7 +58,8 @@ export default function HeroSection({
       {/* Background Graphic & Atmospheric Overlays */}
       <div className="absolute inset-0 pointer-events-none z-0 overflow-hidden">
         <Image
-          src="/gx-background-dark.png"
+          src={backgroundUrl || "/gx-background-dark.png"}
+          unoptimized={Boolean(backgroundUrl)}
           alt="GX Fitness Background"
           fill
           priority
@@ -61,9 +87,9 @@ export default function HeroSection({
 
         {/* Hero Title */}
         <h1 className="text-3xl sm:text-6xl lg:text-7xl xl:text-8xl font-black tracking-tight uppercase leading-[1.05] sm:leading-[0.95] max-w-5xl mb-6 break-words">
-          Train Like A{" "}
+          {titleMain || "Train Like A"}{" "}
           <span className="text-transparent bg-clip-text bg-gradient-to-r from-red-500 via-red-600 to-rose-400 italic">
-            Champion.
+            {titleHighlight || "Champion."}
           </span>
         </h1>
 
@@ -79,7 +105,7 @@ export default function HeroSection({
             onClick={handleScrollToPackages}
             className="w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center gap-3 px-8 py-3.5 rounded-2xl bg-gradient-to-r from-red-600 via-red-500 to-rose-600 hover:brightness-110 active:scale-[0.98] text-white text-sm sm:text-base font-bold shadow-[0_4px_30px_rgba(220,38,38,0.45)] transition-all cursor-pointer"
           >
-            <span>Explore Memberships</span>
+            <span>{ctaPrimary || "Explore Memberships"}</span>
             <ArrowRight className="w-5 h-5 stroke-[2.5]" />
           </a>
 
@@ -98,12 +124,12 @@ export default function HeroSection({
             {hasWhatsApp ? (
               <>
                 <MessageCircle className="w-5 h-5 text-emerald-400 fill-emerald-400/20" />
-                <span>Contact on WhatsApp</span>
+                <span>{ctaWhatsapp || "Contact on WhatsApp"}</span>
               </>
             ) : (
               <>
                 <PhoneCall className="w-5 h-5 text-slate-300" />
-                <span>Contact Academy</span>
+                <span>{ctaContact || "Contact Academy"}</span>
               </>
             )}
           </a>
@@ -111,25 +137,12 @@ export default function HeroSection({
 
         {/* Key Academy Metrics Bar */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-6 w-full max-w-4xl pt-8 border-t border-white/[0.08]">
-          <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/[0.06] backdrop-blur-sm text-center">
-            <div className="text-xl sm:text-3xl font-black text-white">1,500+</div>
-            <div className="text-xs text-slate-400 font-semibold mt-1">Athletes Coached</div>
-          </div>
-
-          <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/[0.06] backdrop-blur-sm text-center">
-            <div className="text-xl sm:text-3xl font-black text-red-500">8+</div>
-            <div className="text-xs text-slate-400 font-semibold mt-1">Sports Disciplines</div>
-          </div>
-
-          <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/[0.06] backdrop-blur-sm text-center">
-            <div className="text-xl sm:text-3xl font-black text-white">10+</div>
-            <div className="text-xs text-slate-400 font-semibold mt-1">Years Experience</div>
-          </div>
-
-          <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/[0.06] backdrop-blur-sm text-center">
-            <div className="text-xl sm:text-3xl font-black text-emerald-400">100%</div>
-            <div className="text-xs text-slate-400 font-semibold mt-1">Dedicated Support</div>
-          </div>
+          {statList.map((st, i) => (
+            <div key={i} className="p-4 rounded-2xl bg-white/[0.03] border border-white/[0.06] backdrop-blur-sm text-center">
+              <div className={`text-xl sm:text-3xl font-black ${statColors[i]}`}>{st.value}</div>
+              <div className="text-xs text-slate-400 font-semibold mt-1">{st.label}</div>
+            </div>
+          ))}
         </div>
       </div>
     </section>

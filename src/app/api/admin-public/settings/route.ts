@@ -10,7 +10,7 @@ export async function GET(req: NextRequest) {
     const auth = await requireAuth(req, [UserRole.ADMIN, UserRole.HEAD_COACH]);
     if (!auth.ok) return auth.response;
 
-    const settings = await prisma.academySetting.findMany();
+    const settings = await prisma.academySetting.findMany({ where: { NOT: { key: { endsWith: "_data" } } } });
     const dictionary: Record<string, string> = {};
     for (const s of settings) {
       dictionary[s.key] = s.value;
