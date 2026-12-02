@@ -45,6 +45,29 @@ export default function SportsPage() {
   const [formName, setFormName] = useState("");
   const [formIcon, setFormIcon] = useState("🏆");
   const [formImageUrl, setFormImageUrl] = useState("");
+  const [formImageFile, setFormImageFile] = useState<File | null>(null);
+  const [formImagePreview, setFormImagePreview] = useState<string | null>(null);
+
+  const pickImageFile = (f: File | null) => {
+    setFormImageFile(f);
+    setFormImagePreview(f ? URL.createObjectURL(f) : null);
+  };
+
+  const uploadSportImage = async (sportId: string, f: File) => {
+    const bmp = await createImageBitmap(f);
+    const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement("canvas");
+    c.width = Math.round(bmp.width * k);
+    c.height = Math.round(bmp.height * k);
+    c.getContext("2d")!.drawImage(bmp, 0, 0, c.width, c.height);
+    const dataUrl = c.toDataURL("image/jpeg", 0.85);
+    const r = await fetch(`/api/sports/${sportId}/image`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ dataUrl })
+    }).then(x => x.json());
+    if (!r.success) throw new Error(r.error || "Image upload failed");
+  };
   const [formDescription, setFormDescription] = useState("");
   const [formCategories, setFormCategories] = useState("");
   const [formIsActive, setFormIsActive] = useState(true);
@@ -101,6 +124,8 @@ export default function SportsPage() {
       const json = await res.json();
       if (!res.ok || !json.success) throw new Error(json.error || "Failed to add sport");
 
+      if (formImageFile && json.data?.id) await uploadSportImage(json.data.id, formImageFile);
+      pickImageFile(null);
       await refreshSports();
       setIsAddModalOpen(false);
       setFormName("");
@@ -146,6 +171,8 @@ export default function SportsPage() {
       const json = await res.json();
       if (!res.ok || !json.success) throw new Error(json.error || "Failed to update sport");
 
+      if (formImageFile) await uploadSportImage(editingSport.id, formImageFile);
+      pickImageFile(null);
       await refreshSports();
       setIsEditModalOpen(false);
       setEditingSport(null);
@@ -210,6 +237,7 @@ export default function SportsPage() {
     setFormName(sp.nameEn || sp.nameAr);
     setFormIcon(sp.icon || "🏆");
     setFormImageUrl(sp.imageUrl || "");
+    pickImageFile(null);
     setFormDescription(sp.descriptionEn || sp.descriptionAr || "");
     setFormCategories(sp.categories?.join(", ") || "");
     setFormIsActive(sp.isActive ?? true);
@@ -348,7 +376,7 @@ export default function SportsPage() {
           {canManageSports && (
             <button
               type="button"
-              onClick={() => setIsAddModalOpen(true)}
+              onClick={() => { pickImageFile(null); setIsAddModalOpen(true); }}
               className="px-5 py-2.5 rounded-xl bg-brand-crimson hover:bg-[#FF2D3B] text-white font-bold text-xs shadow-lg shadow-[0_0_20px_rgba(240,20,37,0.38)] transition-all inline-flex items-center space-x-2"
             >
               <PlusCircle className="w-4 h-4" />
@@ -544,8 +572,18 @@ export default function SportsPage() {
               <div>
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1 flex items-center space-x-1.5">
                   <ImageIcon className="w-3.5 h-3.5 text-brand-crimson" />
-                  <span>Cover Image URL</span>
+                  <span>Cover Image (upload)</span>
                 </label>
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={e => pickImageFile(e.target.files?.[0] || null)}
+                  className="w-full mb-2 text-xs text-slate-700 dark:text-slate-300 file:mr-3 file:px-3 file:py-2 file:rounded-lg file:border-0 file:bg-brand-crimson file:text-white file:font-bold"
+                />
+                {formImagePreview && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={formImagePreview} alt="Preview" className="mb-2 w-full h-24 object-cover rounded-xl border border-slate-200 dark:border-slate-700" />
+                )}
                 <input
                   type="url"
                   placeholder="https://images.unsplash.com/photo-..."
@@ -644,8 +682,18 @@ export default function SportsPage() {
               <div>
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1 flex items-center space-x-1.5">
                   <ImageIcon className="w-3.5 h-3.5 text-brand-crimson" />
-                  <span>Cover Image URL</span>
+                  <span>Cover Image (upload)</span>
                 </label>
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={e => pickImageFile(e.target.files?.[0] || null)}
+                  className="w-full mb-2 text-xs text-slate-700 dark:text-slate-300 file:mr-3 file:px-3 file:py-2 file:rounded-lg file:border-0 file:bg-brand-crimson file:text-white file:font-bold"
+                />
+                {formImagePreview && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={formImagePreview} alt="Preview" className="mb-2 w-full h-24 object-cover rounded-xl border border-slate-200 dark:border-slate-700" />
+                )}
                 <input
                   type="url"
                   placeholder="https://images.unsplash.com/..."
