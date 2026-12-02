@@ -127,6 +127,64 @@ export default function AdminSettingsPage() {
     </div>
   );
 
+  const getStats = (): { value: string; label: string }[] => {
+    try {
+      const p = JSON.parse(settings.home_stats || "[]");
+      return Array.isArray(p) ? p : [];
+    } catch {
+      return [];
+    }
+  };
+  const setStats = (list: { value: string; label: string }[]) =>
+    handleChange("home_stats", JSON.stringify(list));
+
+  const statsEditor = () => {
+    const list = getStats();
+    return (
+      <div className="space-y-3 pt-2 border-t border-line">
+        <div className="flex items-center justify-between">
+          <label className="text-[11px] font-bold text-muted">
+            Homepage stats (optional, shown under the hero and in About). Nothing is shown until you add one.
+          </label>
+          {list.length < 6 && (
+            <button
+              type="button"
+              onClick={() => setStats([...list, { value: "", label: "" }])}
+              className="text-xs font-bold text-brand"
+            >
+              + Add stat
+            </button>
+          )}
+        </div>
+        {list.map((st, i) => (
+          <div key={i} className="grid grid-cols-[1fr_2fr_auto] gap-2 items-center">
+            <input
+              type="text"
+              value={st.value}
+              onChange={(e) => setStats(list.map((x, k) => (k === i ? { ...x, value: e.target.value } : x)))}
+              className="px-3 py-2 rounded-control bg-raised border border-line text-fg text-xs focus:outline-none focus:border-brand"
+              placeholder="Number, e.g. 500+"
+            />
+            <input
+              type="text"
+              value={st.label}
+              onChange={(e) => setStats(list.map((x, k) => (k === i ? { ...x, label: e.target.value } : x)))}
+              className="px-3 py-2 rounded-control bg-raised border border-line text-fg text-xs focus:outline-none focus:border-brand"
+              placeholder="Label, e.g. Athletes Coached"
+            />
+            <button
+              type="button"
+              onClick={() => setStats(list.filter((_, k) => k !== i))}
+              className="text-xs font-bold text-red-500"
+            >
+              Remove
+            </button>
+          </div>
+        ))}
+      </div>
+    );
+  };
+
   const imageField = (slot: string, label: string) => (
     <div className="space-y-2">
       <label className="text-[11px] font-bold text-muted block">{label}</label>
@@ -272,45 +330,7 @@ export default function AdminSettingsPage() {
             />
           </div>
 
-          {/* Stats Bar Counters */}
-          <div className="grid grid-cols-3 gap-4 pt-2">
-            <div>
-              <label className="text-[11px] font-bold text-muted block mb-1">
-                Years Experience
-              </label>
-              <input
-                type="text"
-                value={settings.years_experience || ""}
-                onChange={(e) => handleChange("years_experience", e.target.value)}
-                className="w-full px-3 py-2 rounded-control bg-raised border border-line text-fg text-xs focus:outline-none focus:border-brand"
-                placeholder="10+"
-              />
-            </div>
-            <div>
-              <label className="text-[11px] font-bold text-muted block mb-1">
-                Athletes Coached
-              </label>
-              <input
-                type="text"
-                value={settings.athletes_trained || ""}
-                onChange={(e) => handleChange("athletes_trained", e.target.value)}
-                className="w-full px-3 py-2 rounded-control bg-raised border border-line text-fg text-xs focus:outline-none focus:border-brand"
-                placeholder="1,500+"
-              />
-            </div>
-            <div>
-              <label className="text-[11px] font-bold text-muted block mb-1">
-                Sports Offered
-              </label>
-              <input
-                type="text"
-                value={settings.sports_offered || ""}
-                onChange={(e) => handleChange("sports_offered", e.target.value)}
-                className="w-full px-3 py-2 rounded-control bg-raised border border-line text-fg text-xs focus:outline-none focus:border-brand"
-                placeholder="8+"
-              />
-            </div>
-          </div>
+
         </div>
 
         {/* Location & Social Links */}
@@ -395,19 +415,15 @@ export default function AdminSettingsPage() {
             <span>Homepage Text &amp; Images</span>
           </div>
           <p className="text-[11px] text-muted">
-            Leave a field empty to use the default text. The hero paragraph, stat numbers, and the About paragraph come from the fields above.
+            Leave a field empty to use the default text. The hero paragraph and the About paragraph come from "Academy Description" above.
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {textField("hero_title_main", "Hero title (first part)", "Train Like A")}
             {textField("hero_title_highlight", "Hero title (red highlighted part)", "Champion.")}
             {textField("hero_cta_primary", "Hero button text", "Explore Memberships")}
             {textField("hero_cta_whatsapp", "Hero WhatsApp button text", "Contact on WhatsApp")}
-            {textField("hero_stat1_label", "Stat 1 label (number = Athletes Coached above)", "Athletes Coached")}
-            {textField("hero_stat2_label", "Stat 2 label (number = Sports Offered above)", "Sports Disciplines")}
-            {textField("hero_stat3_label", "Stat 3 label (number = Years Experience above)", "Years Experience")}
-            {textField("hero_stat4_value", "Stat 4 number", "100%")}
-            {textField("hero_stat4_label", "Stat 4 label", "Dedicated Support")}
           </div>
+          {statsEditor()}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-line">
             {textField("about_badge", "About badge", "About GX Academy")}
             {textField("about_heading_main", "About heading (first part)", "Built For Discipline.")}

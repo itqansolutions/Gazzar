@@ -174,6 +174,19 @@ export default async function HomePage() {
     console.error("[HomePage] Error loading data from PostgreSQL:", error);
   }
 
+  let homeStats: { value: string; label: string }[] = [];
+  try {
+    const parsed = JSON.parse(settingsDict.home_stats || "[]");
+    if (Array.isArray(parsed)) {
+      homeStats = parsed
+        .map((x: any) => ({ value: String(x?.value ?? "").trim(), label: String(x?.label ?? "").trim() }))
+        .filter((x) => x.value || x.label)
+        .slice(0, 6);
+    }
+  } catch {
+    homeStats = [];
+  }
+
   return (
     <div className="min-h-screen bg-[#09090f] text-white selection:bg-red-600 selection:text-white">
       {/* 1. Header Navigation */}
@@ -190,21 +203,14 @@ export default async function HomePage() {
         ctaPrimary={settingsDict.hero_cta_primary}
         ctaWhatsapp={settingsDict.hero_cta_whatsapp}
         backgroundUrl={settingsDict.hero_bg_v ? `/api/public/site-image/hero_bg?v=${settingsDict.hero_bg_v}` : undefined}
-        stats={[
-          { value: settingsDict.athletes_trained, label: settingsDict.hero_stat1_label },
-          { value: settingsDict.sports_offered, label: settingsDict.hero_stat2_label },
-          { value: settingsDict.years_experience, label: settingsDict.hero_stat3_label },
-          { value: settingsDict.hero_stat4_value, label: settingsDict.hero_stat4_label }
-        ]}
+        stats={homeStats}
       />
 
       {/* 3. About & Philosophy */}
       <AboutSection
         academyName={settingsDict.academy_name}
         description={settingsDict.academy_description}
-        yearsExperience={settingsDict.years_experience}
-        athletesTrained={settingsDict.athletes_trained}
-        sportsOffered={settingsDict.sports_offered}
+        stats={homeStats}
         imageUrl={settingsDict.about_image_v ? `/api/public/site-image/about_image?v=${settingsDict.about_image_v}` : undefined}
         cardKicker={settingsDict.about_card_kicker}
         cardTitle={settingsDict.about_card_title}

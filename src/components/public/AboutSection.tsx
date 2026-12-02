@@ -5,9 +5,7 @@ import { Award, Target, Zap, CheckCircle2, ShieldCheck } from "lucide-react";
 interface AboutSectionProps {
   academyName?: string;
   description?: string;
-  yearsExperience?: string;
-  athletesTrained?: string;
-  sportsOffered?: string;
+  stats?: { value: string; label: string }[];
   imageUrl?: string;
   cardKicker?: string;
   cardTitle?: string;
@@ -19,9 +17,7 @@ interface AboutSectionProps {
 export default function AboutSection({
   academyName = "GX Fitness Academy",
   description = "GX Fitness Academy was founded on the conviction that real athletic development requires uncompromising discipline, science-backed programming, and world-class coaching. Whether you are aiming for podium-level championship competition or lifelong athletic conditioning, our academy provides the arena, the knowledge, and the community to push your limits.",
-  yearsExperience = "10+",
-  athletesTrained = "1,500+",
-  sportsOffered = "8+",
+  stats,
   imageUrl,
   cardKicker,
   cardTitle,
@@ -124,21 +120,17 @@ export default function AboutSection({
               })}
             </div>
 
-            {/* Key Stats Counter Grid */}
-            <div className="grid grid-cols-3 gap-4 pt-4 border-t border-white/[0.08]">
-              <div>
-                <div className="text-2xl sm:text-3xl font-black text-white">{yearsExperience}</div>
-                <div className="text-xs text-slate-400 mt-1 font-medium">Years Coaching</div>
+            {/* Key Stats Counter Grid (admin-added only) */}
+            {(stats || []).filter((x) => x.value || x.label).length > 0 && (
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-4 border-t border-white/[0.08]">
+                {(stats || []).filter((x) => x.value || x.label).map((st, i) => (
+                  <div key={i}>
+                    <div className={`text-2xl sm:text-3xl font-black ${i % 2 === 1 ? "text-red-500" : "text-white"}`}>{st.value}</div>
+                    <div className="text-xs text-slate-400 mt-1 font-medium">{st.label}</div>
+                  </div>
+                ))}
               </div>
-              <div>
-                <div className="text-2xl sm:text-3xl font-black text-red-500">{athletesTrained}</div>
-                <div className="text-xs text-slate-400 mt-1 font-medium">Athletes Coached</div>
-              </div>
-              <div>
-                <div className="text-2xl sm:text-3xl font-black text-white">{sportsOffered}</div>
-                <div className="text-xs text-slate-400 mt-1 font-medium">Sports Disciplines</div>
-              </div>
-            </div>
+            )}
           </div>
         </div>
       </div>

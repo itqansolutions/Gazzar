@@ -31,17 +31,8 @@ export default function HeroSection({
   backgroundUrl,
   stats
 }: HeroSectionProps) {
-  const defaultStats = [
-    { value: "1,500+", label: "Athletes Coached" },
-    { value: "8+", label: "Sports Disciplines" },
-    { value: "10+", label: "Years Experience" },
-    { value: "100%", label: "Dedicated Support" }
-  ];
-  const statList = defaultStats.map((d, i) => ({
-    value: stats?.[i]?.value || d.value,
-    label: stats?.[i]?.label || d.label
-  }));
-  const statColors = ["text-white", "text-red-500", "text-white", "text-emerald-400"];
+  const statList = (stats || []).filter((st) => st.value || st.label);
+  const statColors = ["text-white", "text-red-500", "text-white", "text-emerald-400", "text-white", "text-red-500"];
   const cleanWhatsApp = (whatsappNumber || "").replace(/[^0-9]/g, "");
   const hasWhatsApp = Boolean(cleanWhatsApp);
 
@@ -136,7 +127,8 @@ export default function HeroSection({
         </div>
 
         {/* Key Academy Metrics Bar */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-6 w-full max-w-4xl pt-8 border-t border-white/[0.08]">
+        {statList.length > 0 && (
+        <div className={`grid grid-cols-2 ${statList.length >= 4 ? "md:grid-cols-4" : statList.length === 3 ? "md:grid-cols-3" : ""} gap-3 sm:gap-6 w-full max-w-4xl pt-8 border-t border-white/[0.08]`}>
           {statList.map((st, i) => (
             <div key={i} className="p-4 rounded-2xl bg-white/[0.03] border border-white/[0.06] backdrop-blur-sm text-center">
               <div className={`text-xl sm:text-3xl font-black ${statColors[i]}`}>{st.value}</div>
@@ -144,6 +136,7 @@ export default function HeroSection({
             </div>
           ))}
         </div>
+        )}
       </div>
     </section>
   );
